@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" fill="none">
+  <rect width="800" height="520" fill="#F2EDE2"/>
+  <rect x="40" y="40" width="720" height="440" rx="24" fill="#FAF8F3" stroke="#E2DACB" stroke-width="2"/>
+  <circle cx="400" cy="215" r="78" fill="#1B4332" fill-opacity="0.08"/>
+  <path d="M342 182C368 182 388 188 400 198C412 188 432 182 458 182V258C432 258 412 264 400 274C388 264 368 258 342 258V182Z" stroke="#1B4332" stroke-width="4" fill="#C89D42" fill-opacity="0.22"/>
+  <path d="M400 198V274" stroke="#1B4332" stroke-width="3"/>
+  <text x="400" y="348" text-anchor="middle" fill="#1B4332" font-family="Georgia, serif" font-size="28" font-weight="600">Evening Study Hours</text>
+  <text x="400" y="384" text-anchor="middle" fill="#525B56" font-family="sans-serif" font-size="15">Temporary Placeholder — Replace with Verified Ashrama Photo</text>
+</svg>

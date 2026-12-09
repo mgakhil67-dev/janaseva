@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" fill="none">
+  <rect width="800" height="520" fill="#F2EDE2"/>
+  <rect x="40" y="40" width="720" height="440" rx="24" fill="#FAF8F3" stroke="#E2DACB" stroke-width="2"/>
+  <circle cx="400" cy="215" r="78" fill="#1B4332" fill-opacity="0.08"/>
+  <circle cx="400" cy="215" r="46" stroke="#1B4332" stroke-width="4" fill="#C89D42" fill-opacity="0.22"/>
+  <circle cx="400" cy="215" r="24" stroke="#1B4332" stroke-width="3" fill="#FAF8F3"/>
+  <text x="400" y="348" text-anchor="middle" fill="#1B4332" font-family="Georgia, serif" font-size="28" font-weight="600">Family Dinner &amp; Rest</text>
+  <text x="400" y="384" text-anchor="middle" fill="#525B56" font-family="sans-serif" font-size="15">Temporary Placeholder — Replace with Verified Ashrama Photo</text>
+</svg>
