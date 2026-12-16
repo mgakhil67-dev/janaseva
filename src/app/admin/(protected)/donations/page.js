@@ -1,19 +1,39 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Download, Eye, Loader2, Search, X } from 'lucide-react';
+import Link from 'next/link';
+import {
+  Download,
+  Eye,
+  Loader2,
+  Receipt,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react';
 import { DONATION_CATEGORY_NAMES } from '@/lib/validation';
 import { formatDate, formatINR } from '@/lib/format';
 
 export default function AdminDonationsPage() {
   const [donations, setDonations] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [category, setCategory] = useState('all');
+  const [campaignId, setCampaignId] = useState('all');
+  const [minAmount, setMinAmount] = useState('');
+  const [maxAmount, setMaxAmount] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
+
   const [selected, setSelected] = useState(null);
+  const [donorHistory, setDonorHistory] = useState([]);
+  const [refundReason, setRefundReason] = useState('');
+  const [refunding, setRefunding] = useState(false);
+  const [refundMsg, setRefundMsg] = useState('');
 
   const buildQueryString = useCallback(
     (extra = {}) => {
@@ -21,12 +41,26 @@ export default function AdminDonationsPage() {
       if (search.trim()) params.set('search', search.trim());
       if (status !== 'all') params.set('status', status);
       if (category !== 'all') params.set('category', category);
+      if (campaignId !== 'all') params.set('campaignId', campaignId);
+      if (minAmount) params.set('minAmount', minAmount);
+      if (maxAmount) params.set('maxAmount', maxAmount);
       if (fromDate) params.set('fromDate', fromDate);
       if (toDate) params.set('toDate', toDate);
+      params.set('page', String(page));
       Object.entries(extra).forEach(([k, v]) => params.set(k, v));
       return params.toString();
     },
-    [search, status, category, fromDate, toDate]
+    [
+      search,
+      status,
+      category,
+      campaignId,
+      minAmount,
+      maxAmount,
+      fromDate,
+      toDate,
+      page,
+    ]
   );
 
   const loadDonations = useCallback(async () => {
@@ -36,6 +70,7 @@ export default function AdminDonationsPage() {
       const res = await fetch(`/api/admin/donations?${qs}`);
       const json = await res.json();
       setDonations(json.donations || []);
+      setPagination(json.pagination || { total: 0, totalPages: 1 });
     } finally {
       setLoading(false);
     }
@@ -44,6 +79,66 @@ export default function AdminDonationsPage() {
   useEffect(() => {
     loadDonations();
   }, [loadDonations]);
+
+  useEffect(() => {
+    fetch('/api/admin/campaigns')
+      .then((r) => r.json())
+      .then((j) => setCampaigns(j.campaigns || []))
+      .catch(() => {});
+  }, []);
+
+  const handleOpenDetails = async (donation) => {
+    setSelected(donation);
+    setRefundReason('');
+    setRefundMsg('');
+    setDonorHistory([]);
+    if (donation?.donor_email) {
+      try {
+        const res = await fetch(
+          `/api/admin/donations?donorEmail=${encodeURIComponent(
+            donation.donor_email
+          )}&limit=10`
+        );
+        const json = await res.json();
+        setDonorHistory(json.donations || []);
+      } catch {
+        // Ignore history lookup failure
+      }
+    }
+  };
+
+  const handleRefund = async () => {
+    if (!selected) return;
+    if (
+      !confirm(
+        `Issue a full Razorpay refund of ${formatINR(selected.amount)} to ${selected.donor_name}?`
+      )
+    ) {
+      return;
+    }
+
+    setRefunding(true);
+    setRefundMsg('');
+    try {
+      const res = await fetch(`/api/admin/donations/${selected.id}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reason: refundReason.trim() || 'Refund initiated by administrator',
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setRefundMsg(json.error || 'Refund failed.');
+      } else {
+        setRefundMsg(`Refunded successfully (Refund ID: ${json.refundId}).`);
+        setSelected(json.donation);
+        await loadDonations();
+      }
+    } finally {
+      setRefunding(false);
+    }
+  };
 
   const handleExportCsv = () => {
     const qs = buildQueryString({ format: 'csv' });
@@ -55,11 +150,11 @@ export default function AdminDonationsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-bold text-[#1F2421]">
-            Donation Management
+            Donor &amp; Donation Management
           </h1>
           <p className="text-sm text-[#525B56]">
-            Search, filter, inspect Razorpay payment IDs, and export verified
-            donation records.
+            Search by name/email/phone, filter by campaign or amount, download
+            receipts, export CSV, or process refunds.
           </p>
         </div>
         <button
@@ -73,21 +168,27 @@ export default function AdminDonationsPage() {
       </div>
 
       {/* Filters */}
-      <div className="grid gap-3 rounded-2xl border border-[#E5DEC9] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 rounded-2xl border border-[#E5DEC9] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#525B56]" />
           <input
             type="text"
-            placeholder="Search donor, receipt, ID..."
+            placeholder="Search name, email, phone, receipt..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
             className="w-full rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] py-2 pl-9 pr-3 text-sm focus:border-[#1B4332] focus:bg-white focus:outline-none"
           />
         </div>
 
         <select
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setStatus(e.target.value);
+          }}
           className="rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm focus:border-[#1B4332] focus:outline-none"
         >
           <option value="all">All Statuses</option>
@@ -95,11 +196,15 @@ export default function AdminDonationsPage() {
           <option value="pending">Pending</option>
           <option value="failed">Failed</option>
           <option value="cancelled">Cancelled</option>
+          <option value="refunded">Refunded</option>
         </select>
 
         <select
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setCategory(e.target.value);
+          }}
           className="rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm focus:border-[#1B4332] focus:outline-none"
         >
           <option value="all">All Categories</option>
@@ -110,10 +215,51 @@ export default function AdminDonationsPage() {
           ))}
         </select>
 
+        <select
+          value={campaignId}
+          onChange={(e) => {
+            setPage(1);
+            setCampaignId(e.target.value);
+          }}
+          className="rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm focus:border-[#1B4332] focus:outline-none"
+        >
+          <option value="all">All Campaigns</option>
+          {campaigns.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.title}
+            </option>
+          ))}
+        </select>
+
+        <input
+          type="number"
+          placeholder="Min Amount (₹)"
+          value={minAmount}
+          onChange={(e) => {
+            setPage(1);
+            setMinAmount(e.target.value);
+          }}
+          className="rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm focus:border-[#1B4332] focus:outline-none"
+        />
+
+        <input
+          type="number"
+          placeholder="Max Amount (₹)"
+          value={maxAmount}
+          onChange={(e) => {
+            setPage(1);
+            setMaxAmount(e.target.value);
+          }}
+          className="rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm focus:border-[#1B4332] focus:outline-none"
+        />
+
         <input
           type="date"
           value={fromDate}
-          onChange={(e) => setFromDate(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setFromDate(e.target.value);
+          }}
           aria-label="From Date"
           className="rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm focus:border-[#1B4332] focus:outline-none"
         />
@@ -121,7 +267,10 @@ export default function AdminDonationsPage() {
         <input
           type="date"
           value={toDate}
-          onChange={(e) => setToDate(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setToDate(e.target.value);
+          }}
           aria-label="To Date"
           className="rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm focus:border-[#1B4332] focus:outline-none"
         />
@@ -133,14 +282,14 @@ export default function AdminDonationsPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-[#FAF8F3] text-xs uppercase text-[#525B56]">
               <tr>
-                <th className="px-5 py-3">Donor</th>
-                <th className="px-5 py-3">Category</th>
-                <th className="px-5 py-3">Amount</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Receipt #</th>
-                <th className="px-5 py-3">Payment ID</th>
-                <th className="px-5 py-3">Date</th>
-                <th className="px-5 py-3 text-right">Details</th>
+                <th className="px-4 py-3">Donor</th>
+                <th className="px-4 py-3">Phone</th>
+                <th className="px-4 py-3">Amount</th>
+                <th className="px-4 py-3">Category / Campaign</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Receipt #</th>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F2EDE2]">
@@ -162,44 +311,68 @@ export default function AdminDonationsPage() {
               ) : (
                 donations.map((d) => (
                   <tr key={d.id} className="hover:bg-[#FAF8F3]/60">
-                    <td className="px-5 py-3.5">
+                    <td className="px-4 py-3.5">
                       <p className="font-semibold text-[#1F2421]">
                         {d.donor_name}
+                        {d.is_anonymous && (
+                          <span className="ml-1.5 rounded bg-[#F2EDE2] px-1.5 py-0.5 text-[10px] text-[#525B56]">
+                            Anon
+                          </span>
+                        )}
                       </p>
                       <p className="text-xs text-[#525B56]">{d.donor_email}</p>
                     </td>
-                    <td className="px-5 py-3.5 text-[#525B56]">
-                      {d.donation_category}
+                    <td className="px-4 py-3.5 text-xs text-[#525B56]">
+                      {d.donor_phone}
                     </td>
-                    <td className="px-5 py-3.5 font-bold text-[#1B4332]">
+                    <td className="px-4 py-3.5 font-bold text-[#1B4332]">
                       {formatINR(d.amount)}
                     </td>
-                    <td className="px-5 py-3.5">
+                    <td className="px-4 py-3.5 text-xs text-[#525B56]">
+                      <p className="font-medium text-[#1F2421]">
+                        {d.donation_category}
+                      </p>
+                      {d.campaigns?.title && <p>{d.campaigns.title}</p>}
+                    </td>
+                    <td className="px-4 py-3.5">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                           d.payment_status === 'paid'
                             ? 'bg-emerald-100 text-emerald-800'
                             : d.payment_status === 'pending'
                               ? 'bg-amber-100 text-amber-800'
-                              : 'bg-red-100 text-red-800'
+                              : d.payment_status === 'refunded'
+                                ? 'bg-slate-200 text-slate-800'
+                                : 'bg-red-100 text-red-800'
                         }`}
                       >
                         {d.payment_status}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-[#1F2421]">
+                    <td className="px-4 py-3.5 font-mono text-xs text-[#1F2421]">
                       {d.receipt_number || '—'}
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-[#525B56]">
-                      {d.razorpay_payment_id || '—'}
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-[#525B56]">
+                    <td className="px-4 py-3.5 text-xs text-[#525B56]">
                       {formatDate(d.created_at, true)}
                     </td>
-                    <td className="px-5 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                      {d.receipt_token && (
+                        <Link
+                          href={`/donate/receipt?receipt=${encodeURIComponent(
+                            d.receipt_number
+                          )}&orderId=${encodeURIComponent(
+                            d.razorpay_order_id
+                          )}&token=${encodeURIComponent(d.receipt_token)}`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#DCD4C0] px-2.5 py-1 text-xs font-medium text-[#1B4332] hover:bg-[#F2EDE2]"
+                        >
+                          <Receipt className="h-3.5 w-3.5" />
+                          Receipt
+                        </Link>
+                      )}
                       <button
                         type="button"
-                        onClick={() => setSelected(d)}
+                        onClick={() => handleOpenDetails(d)}
                         className="inline-flex items-center gap-1 rounded-lg border border-[#DCD4C0] px-2.5 py-1 text-xs font-medium text-[#1B4332] hover:bg-[#F2EDE2]"
                       >
                         <Eye className="h-3.5 w-3.5" />
@@ -212,6 +385,31 @@ export default function AdminDonationsPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <div className="flex items-center justify-between border-t border-[#EFEAE0] px-5 py-3 text-xs text-[#525B56]">
+          <span>
+            Page {page} of {pagination.totalPages} ({pagination.total} records)
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="rounded-lg border border-[#DCD4C0] px-3 py-1 font-medium disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              className="rounded-lg border border-[#DCD4C0] px-3 py-1 font-medium disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Detail Modal */}
@@ -221,12 +419,12 @@ export default function AdminDonationsPage() {
           onClick={() => setSelected(null)}
         >
           <div
-            className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#EFEAE0] pb-3">
               <h3 className="font-serif text-2xl font-bold text-[#1F2421]">
-                Donation Details
+                Donation Record Details
               </h3>
               <button
                 type="button"
@@ -236,7 +434,8 @@ export default function AdminDonationsPage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <dl className="mt-4 space-y-2.5 text-sm">
+
+            <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
                 <dt className="text-[#525B56]">Donor Name</dt>
                 <dd className="font-semibold">
@@ -245,12 +444,10 @@ export default function AdminDonationsPage() {
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#525B56]">Email</dt>
-                <dd>{selected.donor_email}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-[#525B56]">Phone</dt>
-                <dd>{selected.donor_phone}</dd>
+                <dt className="text-[#525B56]">Email &amp; Phone</dt>
+                <dd>
+                  {selected.donor_email} &bull; {selected.donor_phone}
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-[#525B56]">Amount</dt>
@@ -263,9 +460,10 @@ export default function AdminDonationsPage() {
                 <dd>{selected.donation_category}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#525B56]">Payment Status</dt>
+                <dt className="text-[#525B56]">Status &amp; Method</dt>
                 <dd className="capitalize font-semibold">
                   {selected.payment_status}
+                  {selected.payment_method ? ` (${selected.payment_method})` : ''}
                 </dd>
               </div>
               <div className="flex justify-between">
@@ -286,10 +484,22 @@ export default function AdminDonationsPage() {
                   {selected.razorpay_payment_id || '—'}
                 </dd>
               </div>
+              {selected.refund_id && (
+                <div className="flex justify-between">
+                  <dt className="text-[#525B56]">Razorpay Refund ID</dt>
+                  <dd className="font-mono text-xs">{selected.refund_id}</dd>
+                </div>
+              )}
               {selected.pan_number && (
                 <div className="flex justify-between">
                   <dt className="text-[#525B56]">PAN</dt>
                   <dd className="font-mono">{selected.pan_number}</dd>
+                </div>
+              )}
+              {selected.billing_address && (
+                <div className="flex justify-between">
+                  <dt className="text-[#525B56]">Billing Address</dt>
+                  <dd className="text-right">{selected.billing_address}</dd>
                 </div>
               )}
               {selected.donor_message && (
@@ -309,6 +519,65 @@ export default function AdminDonationsPage() {
                 </div>
               )}
             </dl>
+
+            {/* Razorpay Refund Action */}
+            {selected.payment_status === 'paid' &&
+              selected.razorpay_payment_id && (
+                <div className="mt-5 rounded-2xl border border-[#E5DEC9] bg-[#FAF8F3] p-4 space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#1F2421]">
+                    Server-Side Razorpay Refund
+                  </p>
+                  <input
+                    type="text"
+                    value={refundReason}
+                    onChange={(e) => setRefundReason(e.target.value)}
+                    placeholder="Reason for refund (optional)"
+                    className="w-full rounded-lg border border-[#DCD4C0] bg-white px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRefund}
+                    disabled={refunding}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-4 py-2 text-xs font-semibold text-red-800 hover:bg-red-100 disabled:opacity-60"
+                  >
+                    {refunding ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    )}
+                    Process Full Refund ({formatINR(selected.amount)})
+                  </button>
+                  {refundMsg && (
+                    <p className="text-xs font-medium text-[#1B4332]">
+                      {refundMsg}
+                    </p>
+                  )}
+                </div>
+              )}
+
+            {/* Donor History */}
+            {donorHistory.length > 1 && (
+              <div className="mt-5 border-t border-[#EFEAE0] pt-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#525B56]">
+                  Donation History for {selected.donor_email}
+                </p>
+                <div className="mt-2 space-y-1.5 text-xs">
+                  {donorHistory.map((h) => (
+                    <div
+                      key={h.id}
+                      className="flex items-center justify-between rounded-lg bg-[#FAF8F3] px-3 py-2"
+                    >
+                      <span>
+                        {formatDate(h.created_at)} &bull; {h.donation_category}
+                      </span>
+                      <span className="font-semibold capitalize">
+                        {formatINR(h.amount)} ({h.payment_status})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -31,11 +31,14 @@ export async function PUT(request) {
   try {
     const body = await request.json();
     const payload = {
-      organization_name: sanitizeText(body.organization_name || 'Ashrama Care'),
+      organization_name: sanitizeText(
+        body.organization_name || 'Janaseva Ashrama'
+      ),
       tagline: sanitizeText(
         body.tagline || '25 Children. One Family. A Brighter Future.'
       ),
       address: sanitizeText(body.address || ''),
+      regd_office: sanitizeText(body.regd_office || ''),
       phone: sanitizeText(body.phone || ''),
       whatsapp_number: sanitizeText(body.whatsapp_number || '').replace(
         /[^\d+]/g,
@@ -48,6 +51,7 @@ export async function PUT(request) {
       mission_text: sanitizeText(body.mission_text || ''),
       vision_text: sanitizeText(body.vision_text || ''),
       visiting_hours: sanitizeText(body.visiting_hours || ''),
+      maps_url: body.maps_url ? String(body.maps_url).trim() : null,
       map_embed_url: body.map_embed_url
         ? String(body.map_embed_url).trim()
         : null,

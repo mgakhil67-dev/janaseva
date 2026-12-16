@@ -21,10 +21,17 @@ export async function GET() {
   }
 
   const adminDb = createAdminClient();
-  const { data, error } = await adminDb
-    .from('campaigns')
-    .select('*')
-    .order('created_at', { ascending: false });
+  const [{ data, error }, { data: paidDonations }] = await Promise.all([
+    adminDb
+      .from('campaigns')
+      .select('*')
+      .order('created_at', { ascending: false }),
+    adminDb
+      .from('donations')
+      .select('campaign_id')
+      .eq('payment_status', 'paid')
+      .not('campaign_id', 'is', null),
+  ]);
 
   if (error) {
     return NextResponse.json(
@@ -33,7 +40,17 @@ export async function GET() {
     );
   }
 
-  return NextResponse.json({ campaigns: data || [] });
+  const counts = new Map();
+  for (const row of paidDonations || []) {
+    counts.set(row.campaign_id, (counts.get(row.campaign_id) || 0) + 1);
+  }
+
+  const campaigns = (data || []).map((c) => ({
+    ...c,
+    donations_count: counts.get(c.id) || 0,
+  }));
+
+  return NextResponse.json({ campaigns });
 }
 
 export async function POST(request) {

@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Donate Online',
   description:
-    'Support 25 children at Ashrama Care through secure UPI, Google Pay, PhonePe, Cards, or Net Banking via Razorpay.',
+    'Support 25 children at Janaseva Ashrama through secure UPI, Google Pay, PhonePe, Cards, or Net Banking via Razorpay.',
 };
 
 export default async function DonatePage() {

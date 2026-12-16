@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'About Us',
   description:
-    'Learn about Ashrama Care, our mission, facilities, child safeguarding commitment, and verified transparency records.',
+    'Learn about Janaseva Ashrama, our mission, facilities, child safeguarding commitment, and verified transparency records.',
 };
 
 export default async function AboutPage() {

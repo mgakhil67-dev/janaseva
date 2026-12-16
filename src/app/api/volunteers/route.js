@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { volunteerSchema } from '@/lib/validation';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { sendVolunteerEmails } from '@/lib/email';
 
 export async function POST(request) {
   try {
@@ -63,9 +64,27 @@ export async function POST(request) {
       );
     }
 
+    const { data: org } = await adminDb
+      .from('organization_settings')
+      .select('organization_name, email')
+      .limit(1)
+      .maybeSingle();
+
+    await sendVolunteerEmails({
+      fullName: data.fullName,
+      email: data.email,
+      phone: data.phone,
+      interest: data.interest,
+      availability: data.availability,
+      message: data.message,
+      orgName: org?.organization_name || 'Janaseva Ashrama',
+      orgEmail: org?.email,
+    }).catch(() => {});
+
     return NextResponse.json(
       {
-        message: 'Thank you for volunteering! Our coordinator will reach out soon.',
+        message:
+          'Thank you for volunteering! Our coordinator will reach out soon.',
         id: inserted.id,
       },
       { status: 201 }

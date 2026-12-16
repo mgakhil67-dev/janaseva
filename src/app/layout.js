@@ -3,20 +3,20 @@ import './globals.css';
 
 export const metadata = {
   title: {
-    default: 'Ashrama Care | Supporting 25 Children With Dignity & Education',
-    template: '%s | Ashrama Care',
+    default: 'JANASEVA | Janaseva Ashrama — Supporting 25 Children',
+    template: '%s | JANASEVA — Janaseva Ashrama',
   },
   description:
-    'Ashrama Care is a community-supported home nurturing 25 children with nutritious meals, quality education, safe shelter, and healthcare. Donate transparently today.',
+    'Janaseva Ashrama is a community-supported home in Bangalore nurturing 25 children with nutritious meals, quality education, safe shelter, and healthcare.',
   keywords: [
-    'Ashrama Care',
-    'children home donation',
+    'Janaseva',
+    'Janaseva Ashrama',
+    'children home Bangalore',
     'support child education India',
     'annadana meal donation',
-    'transparent charity platform',
   ],
   openGraph: {
-    title: 'Ashrama Care — Every Child Deserves a Better Tomorrow',
+    title: 'JANASEVA — Janaseva Ashrama',
     description:
       '25 Children. One Family. A Brighter Future. Support education, nutritious meals, healthcare, and a safe home.',
     type: 'website',

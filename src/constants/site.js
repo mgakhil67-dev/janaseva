@@ -29,7 +29,7 @@ export const DONATION_CATEGORIES = [
     description:
       'Provide school uniforms, seasonal clothing, footwear, bedding, and personal hygiene kits.',
     impactNote: 'Ensures comfort, warmth, and everyday dignity for every child.',
-    image: '/images/clothing-essentials.svg',
+    image: '/images/clothing-essentials.jpg',
   },
   {
     id: 'healthcare-support',
@@ -39,7 +39,7 @@ export const DONATION_CATEGORIES = [
     description:
       'Fund preventive health checkups, dental care, vaccinations, medicines, and emergency care.',
     impactNote: 'Protects the physical and emotional well-being of all 25 children.',
-    image: '/images/healthcare-support.svg',
+    image: '/images/monthly-sponsorship.jpg',
   },
   {
     id: 'monthly-sponsorship',
@@ -49,7 +49,7 @@ export const DONATION_CATEGORIES = [
     description:
       'Stand beside a child’s holistic monthly upbringing including food, shelter, and schooling.',
     impactNote: 'Builds predictable, long-term stability for the Ashrama home.',
-    image: '/images/monthly-sponsorship.svg',
+    image: '/images/about-ashrama.jpg',
   },
   {
     id: 'general-donation',
@@ -59,7 +59,7 @@ export const DONATION_CATEGORIES = [
     description:
       'Contribute toward urgent household upkeep, electricity, water, and daily Ashrama operations.',
     impactNote: 'Allows our team to direct funds where the children need them most.',
-    image: '/images/general-donation.svg',
+    image: '/images/general-donation.jpg',
   },
 ];
 
@@ -107,8 +107,8 @@ export const DAILY_ACTIVITIES = [
     time: '06:00 AM',
     title: 'Morning Routine & Prayer',
     description:
-      'Children wake up early, freshen up, practice gentle yoga/stretching, and gather for morning gratitude.',
-    image: '/images/activity-morning.svg',
+      'Children wake up early, freshen up, practice gentle yoga and prayer, and gather for morning gratitude.',
+    image: '/images/about-ashrama.jpg',
   },
   {
     time: '07:30 AM',
@@ -129,28 +129,28 @@ export const DAILY_ACTIVITIES = [
     title: 'Afternoon Refreshments & Rest',
     description:
       'Returning home to healthy snacks, seasonal fruits, and time to unwind with caregivers.',
-    image: '/images/activity-afternoon.svg',
+    image: '/images/activity-afternoon.jpg',
   },
   {
     time: '05:00 PM',
     title: 'Sports & Recreation',
     description:
       'Outdoor play, cricket, kho-kho, art workshops, and indoor games that encourage teamwork.',
-    image: '/images/activity-sports.svg',
+    image: '/images/activity-sports.jpg',
   },
   {
     time: '06:30 PM',
     title: 'Evening Study Hours',
     description:
       'Guided homework and reading sessions supported by resident mentors and community volunteers.',
-    image: '/images/activity-study.svg',
+    image: '/images/activity-study.jpg',
   },
   {
     time: '08:00 PM',
     title: 'Wholesome Dinner & Bedtime',
     description:
       'Shared family dinner, light storytelling or reflection, and a peaceful night’s rest.',
-    image: '/images/activity-dinner.svg',
+    image: '/images/meal-support.jpg',
   },
 ];
 
@@ -164,24 +164,26 @@ export const VOLUNTEER_INTERESTS = [
 ];
 
 export const DEFAULT_ORG_SETTINGS = {
-  organization_name: 'Ashrama Care',
+  organization_name: 'Janaseva Ashrama',
   tagline: '25 Children. One Family. A Brighter Future.',
   address:
-    'Placeholder Campus Address — Update from Admin Dashboard > Organization Settings',
-  phone: '+91 00000 00000',
-  whatsapp_number: '910000000000',
-  email: 'care@ashramacare.org',
+    'Ashrama: #27, Gundu Thopu Turahalli, Near Govt School, Jayanagar Housing Society Layout, Subramanyapura, Bangalore - 560061',
+  regd_office:
+    'No.26/34, 50 Feet Road, T G Layout, Kathriguppe S.O, Bangalore South, BANGALORE, Karnataka 560085, INDIA',
+  phone: '+91 9980359595',
+  whatsapp_number: '919980359595',
+  email: 'janasevaorphanage31@gmail.com',
   logo_url: '',
   about_text:
-    'Ashrama Care is a community-supported residential home caring for 25 children. Built on warmth, dignity, and transparency, our mission is to provide every child with nutritious meals, uninterrupted education, healthcare, and a loving home.',
+    'Janaseva Ashrama is a community-supported residential home caring for 25 children. Built on warmth, dignity, and transparency, our mission is to provide every child with nutritious meals, uninterrupted education, healthcare, and a loving home.',
   history_text:
-    'Founded by local well-wishers who saw the need for a stable, family-centered home for vulnerable children, Ashrama Care has grown into a sanctuary where 25 children live, learn, and dream together.',
+    'Founded with a vision to ensure no child grows up without care and opportunity, Janaseva Ashrama has grown into a nurturing sanctuary where 25 children live, learn, and dream together.',
   mission_text:
     'To nurture every child in our care with wholesome nutrition, quality education, attentive healthcare, emotional well-being, and life skills in a safe and dignified environment.',
   vision_text:
     'A compassionate community where every child has the security of a loving family and the opportunity to build an independent, joyful future.',
-  visiting_hours:
-    'Monday to Sunday, 10:00 AM – 5:30 PM (Please contact us in advance before visiting)',
+  visiting_hours: '10:00 AM – 6:00 PM (Prior notice requested)',
+  maps_url: 'https://maps.app.goo.gl/FMaM6eLKk3nNJmth8',
   map_embed_url: '',
   social_links: {
     facebook: '',

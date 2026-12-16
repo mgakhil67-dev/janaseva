@@ -83,6 +83,46 @@ export async function POST(request) {
   }
 }
 
+export async function PATCH(request) {
+  const auth = await getAuthenticatedAdmin();
+  if (auth.error) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  try {
+    const body = await request.json();
+    const id = body?.id;
+    if (!id || typeof body.is_verified !== 'boolean') {
+      return NextResponse.json(
+        { error: 'Document ID and verification status are required.' },
+        { status: 400 }
+      );
+    }
+
+    const adminDb = createAdminClient();
+    const { data, error } = await adminDb
+      .from('transparency_documents')
+      .update({ is_verified: body.is_verified })
+      .eq('id', id)
+      .select('*')
+      .single();
+
+    if (error) {
+      return NextResponse.json(
+        { error: 'Failed to update document status.' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ document: data });
+  } catch {
+    return NextResponse.json(
+      { error: 'Unexpected error updating document.' },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(request) {
   const auth = await getAuthenticatedAdmin();
   if (auth.error) {

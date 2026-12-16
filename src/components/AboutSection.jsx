@@ -12,7 +12,7 @@ const FACILITIES = [
 ];
 
 export default function AboutSection({ settings }) {
-  const orgName = settings?.organization_name || 'Ashrama Care';
+  const orgName = settings?.organization_name || 'Janaseva Ashrama';
 
   return (
     <section id="about" className="bg-[#F2EDE2] py-16 sm:py-24">
@@ -22,15 +22,15 @@ export default function AboutSection({ settings }) {
           <div className="lg:col-span-5">
             <div className="relative overflow-hidden rounded-3xl border border-[#DFD6C3] bg-white p-3 shadow-md">
               <img
-                src="/images/education-support.jpg"
-                alt="Study hall and learning resources at the Ashrama"
+                src="/images/about-ashrama.jpg"
+                alt="Children during morning prayer and study session at Janaseva Ashrama"
                 className="aspect-[4/3] w-full rounded-2xl object-cover"
               />
               <div className="mt-3 flex items-center justify-between px-2 pb-1 text-xs text-[#525B56]">
-                <span className="font-medium text-[#1B4332]">
-                  Placeholder Study Hall Photo
+                <span className="font-semibold text-[#1B4332]">
+                  Morning Prayer &amp; Study Hall
                 </span>
-                <span>Editable by Organization</span>
+                <span>{orgName}</span>
               </div>
             </div>
 
@@ -100,12 +100,6 @@ export default function AboutSection({ settings }) {
             </div>
 
             <div className="mt-7 flex flex-wrap items-center gap-4">
-              <Link
-                href="/#donate"
-                className="rounded-full bg-[#1B4332] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#133024]"
-              >
-                Contribute to Our Mission
-              </Link>
               <Link
                 href="/#volunteer"
                 className="rounded-full border border-[#1B4332] px-6 py-3 text-sm font-semibold text-[#1B4332] transition hover:bg-[#1B4332] hover:text-white"

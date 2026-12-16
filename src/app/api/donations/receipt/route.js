@@ -47,7 +47,7 @@ export async function GET(request) {
       adminDb
         .from('organization_settings')
         .select(
-          'organization_name, address, phone, email, logo_url, tax_exemption_enabled, tax_exemption_details'
+          'organization_name, address, regd_office, phone, email, logo_url, tax_exemption_enabled, tax_exemption_details'
         )
         .limit(1)
         .maybeSingle(),

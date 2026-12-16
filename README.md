@@ -1,49 +1,32 @@
-# Ashrama Care — Full-Stack Donation & Community Support Platform
+# JANASEVA — Janaseva Ashrama Full-Stack Platform
 
-A full-stack donation, campaign, volunteer, gallery, and transparency platform built for a residential children's home supporting **25 children**.
+Full-stack donation, campaign, volunteer, gallery, transparency, and admin portal built for **Janaseva Ashrama** supporting **25 children**.
 
 ## Tech Stack
 - **Frontend**: Next.js (App Router, JavaScript), React, Tailwind CSS, Lucide React, Framer Motion
-- **Backend & Database**: Next.js Server API Routes, Zod Validation, Supabase PostgreSQL (with Row Level Security), Supabase Auth, Supabase Storage
-- **Payments**: Razorpay (UPI, Google Pay, PhonePe, Cards, Net Banking) with server-side HMAC verification and idempotent webhook processing
+- **Backend & Database**: Next.js Server API Routes, Zod Validation, Supabase PostgreSQL (RLS + Triggers), Supabase Auth, Supabase Storage
+- **Payments**: Razorpay (UPI, Google Pay, PhonePe, Cards, Net Banking) with server-side HMAC verification, refund support, and idempotent webhook processing
+- **Email Notifications**: Resend (`RESEND_API_KEY`) for donor receipts, volunteer confirmations, contact acknowledgements, and admin alerts
 - **Deployment**: Vercel
 
 ## Quick Setup
 
-### 1. Install Dependencies
-```bash
-npm install
-```
-
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env.local` and supply your Supabase & Razorpay keys:
-```bash
-cp .env.example .env.local
-```
-
-### 3. Setup Supabase Database & Storage
-1. Create a Supabase project.
-2. Open the SQL Editor and run `supabase/migrations/001_initial_schema.sql`.
-3. Create an admin user in **Supabase Authentication > Users**.
-4. Promote that user to administrator by inserting their UUID into `public.profiles`:
-```sql
-INSERT INTO public.profiles (id, email, full_name, role)
-VALUES ('<AUTH_USER_UUID>', 'admin@yourdomain.org', 'Ashrama Administrator', 'super_admin');
-```
-
-### 4. Configure Razorpay (Test Mode First)
-1. Generate `rzp_test_...` API Key ID & Secret in the Razorpay Dashboard.
-2. Add a webhook pointing to `https://your-domain.com/api/webhooks/razorpay` subscribed to:
-   - `payment.captured`
-   - `order.paid`
-   - `payment.failed`
-3. Copy the webhook signing secret to `RAZORPAY_WEBHOOK_SECRET`.
-
-### 5. Run Locally & Test
-```bash
-npm run dev
-```
-Run unit tests:
-```bash
-node --test tests/verify-security-and-logic.test.mjs
-```
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy `.env.example` to `.env.local` and configure Supabase, Razorpay, and Resend keys.
+3. Run SQL migrations in Supabase SQL Editor in order:
+   - `supabase/migrations/001_initial_schema.sql`
+   - `supabase/migrations/002_complete_backend_enhancements.sql`
+4. Create your first Super Admin user in Supabase Auth → Users, then insert into `public.profiles`:
+   ```sql
+   INSERT INTO public.profiles (id, email, full_name, role, status)
+   VALUES ('<AUTH_USER_UUID>', 'janasevaorphanage31@gmail.com', 'Janaseva Super Admin', 'super_admin', 'active');
+   ```
+5. Run tests, lint, and production build:
+   ```bash
+   node --test tests/verify-security-and-logic.test.mjs
+   npm run lint
+   npm run build
+   ```

@@ -8,7 +8,7 @@ export const metadata = {
 
 export default async function PrivacyPolicyPage() {
   const { settings } = await getPublicSiteData();
-  const orgName = settings?.organization_name || 'Ashrama Care';
+  const orgName = settings?.organization_name || 'Janaseva Ashrama';
 
   return (
     <div className="min-h-screen bg-[#FAF8F3]">

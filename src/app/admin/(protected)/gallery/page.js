@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2, Plus, Trash2, Upload } from 'lucide-react';
+import { Loader2, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { GALLERY_CATEGORY_NAMES } from '@/lib/validation';
 
 export default function AdminGalleryPage() {
@@ -10,6 +10,7 @@ export default function AdminGalleryPage() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState(null);
 
   const [form, setForm] = useState({
     title: '',
@@ -91,6 +92,29 @@ export default function AdminGalleryPage() {
     }
   };
 
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editing) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/gallery/${editing.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: editing.title,
+          description: editing.description,
+          category: editing.category,
+        }),
+      });
+      if (res.ok) {
+        setEditing(null);
+        await loadGallery();
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleDelete = async (id) => {
     if (!confirm('Remove this photograph from the gallery?')) return;
     await fetch(`/api/admin/gallery/${id}`, { method: 'DELETE' });
@@ -104,8 +128,8 @@ export default function AdminGalleryPage() {
           Gallery Management
         </h1>
         <p className="text-sm text-[#525B56]">
-          Upload consented Ashrama photographs to Supabase Storage with captions
-          and categories.
+          Upload consented Ashrama photographs to Supabase Storage, edit
+          descriptions or categories, and manage published items.
         </p>
       </div>
 
@@ -241,17 +265,98 @@ export default function AdminGalleryPage() {
                     {item.description}
                   </p>
                 )}
-                <button
-                  type="button"
-                  onClick={() => handleDelete(item.id)}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete Photo
-                </button>
+                <div className="mt-4 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(item)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#DCD4C0] px-3 py-1.5 text-xs font-semibold text-[#1B4332] hover:bg-[#FAF8F3]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item.id)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
+                </div>
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Edit Gallery Item Modal */}
+      {editing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setEditing(null)}
+        >
+          <form
+            onSubmit={handleSaveEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-[#EFEAE0] pb-3">
+              <h3 className="font-serif text-xl font-bold">Edit Photo Details</h3>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-full p-1 hover:bg-[#F2EDE2]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold">Title *</label>
+              <input
+                type="text"
+                required
+                value={editing.title}
+                onChange={(e) =>
+                  setEditing({ ...editing, title: e.target.value })
+                }
+                className="mt-1 w-full rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold">Category *</label>
+              <select
+                value={editing.category}
+                onChange={(e) =>
+                  setEditing({ ...editing, category: e.target.value })
+                }
+                className="mt-1 w-full rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm"
+              >
+                {GALLERY_CATEGORY_NAMES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold">Description</label>
+              <textarea
+                rows={3}
+                value={editing.description || ''}
+                onChange={(e) =>
+                  setEditing({ ...editing, description: e.target.value })
+                }
+                className="mt-1 w-full rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-3 py-2 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full rounded-full bg-[#1B4332] py-2.5 text-sm font-semibold text-white"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </form>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { contactSchema } from '@/lib/validation';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { sendContactEmails } from '@/lib/email';
 
 export async function POST(request) {
   try {
@@ -50,6 +51,7 @@ export async function POST(request) {
         phone: data.phone || null,
         subject: data.subject || 'General Inquiry',
         message: data.message,
+        is_read: false,
         status: 'unread',
       })
       .select('id, created_at')
@@ -61,6 +63,22 @@ export async function POST(request) {
         { status: 500 }
       );
     }
+
+    const { data: org } = await adminDb
+      .from('organization_settings')
+      .select('organization_name, email')
+      .limit(1)
+      .maybeSingle();
+
+    await sendContactEmails({
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      subject: data.subject || 'General Inquiry',
+      message: data.message,
+      orgName: org?.organization_name || 'Janaseva Ashrama',
+      orgEmail: org?.email,
+    }).catch(() => {});
 
     return NextResponse.json(
       {

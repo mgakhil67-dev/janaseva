@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Contact Us',
   description:
-    'Contact Ashrama Care for campus visits, meal sponsorships, volunteering, and donor inquiries.',
+    'Contact Janaseva Ashrama for campus visits, meal sponsorships, volunteering, and donor inquiries.',
 };
 
 export default async function ContactPage() {

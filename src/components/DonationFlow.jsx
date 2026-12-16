@@ -186,7 +186,7 @@ export default function DonationFlow({ campaigns = [], settings = {} }) {
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: settings?.organization_name || 'Ashrama Care',
+        name: settings?.organization_name || 'Janaseva Ashrama',
         description: selectedCategory,
         order_id: orderData.orderId,
         prefill: {

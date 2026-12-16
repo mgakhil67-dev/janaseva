@@ -10,20 +10,29 @@ import {
   Share2,
   Check,
   ShieldCheck,
+  Building2,
 } from 'lucide-react';
+import { DEFAULT_ORG_SETTINGS } from '@/constants/site';
 
 export default function Footer({ settings }) {
   const [copied, setCopied] = useState(false);
-  const orgName = settings?.organization_name || 'Ashrama Care';
-  const whatsappClean = (settings?.whatsapp_number || '910000000000').replace(
-    /[^\d]/g,
-    ''
-  );
+  const orgName =
+    settings?.organization_name || DEFAULT_ORG_SETTINGS.organization_name;
+  const phone = settings?.phone || DEFAULT_ORG_SETTINGS.phone;
+  const email = settings?.email || DEFAULT_ORG_SETTINGS.email;
+  const address = settings?.address || DEFAULT_ORG_SETTINGS.address;
+  const regdOffice =
+    settings?.regd_office || DEFAULT_ORG_SETTINGS.regd_office;
+  const mapsUrl = settings?.maps_url || DEFAULT_ORG_SETTINGS.maps_url;
+  const whatsappClean = (
+    settings?.whatsapp_number || DEFAULT_ORG_SETTINGS.whatsapp_number
+  ).replace(/[^\d]/g, '');
 
   const handleShare = async () => {
-    const shareUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    const shareUrl =
+      typeof window !== 'undefined' ? window.location.origin : '';
     const shareData = {
-      title: `${orgName} — Every Child Deserves a Better Tomorrow`,
+      title: `JANASEVA — ${orgName}`,
       text: 'Support 25 children with nutritious meals, quality education, healthcare, and a safe home.',
       url: shareUrl,
     };
@@ -56,16 +65,13 @@ export default function Footer({ settings }) {
               </span>
               <div>
                 <h3 className="font-serif text-2xl font-bold text-white">
-                  {orgName}
+                  JANASEVA
                 </h3>
-                <p className="text-xs text-[#D6CEBC]">
-                  25 Children. One Family. A Brighter Future.
-                </p>
+                <p className="text-xs text-[#D6CEBC]">{orgName}</p>
               </div>
             </div>
             <p className="text-sm leading-relaxed text-[#DCE4DF]">
-              {settings?.about_text ||
-                'Providing holistic care, nutritious food, education, and a loving home for 25 children.'}
+              {settings?.about_text || DEFAULT_ORG_SETTINGS.about_text}
             </p>
             <button
               type="button"
@@ -94,7 +100,7 @@ export default function Footer({ settings }) {
             <ul className="space-y-2.5 text-sm text-[#DCE4DF]">
               <li>
                 <Link href="/#about" className="hover:text-white">
-                  About the Ashrama
+                  About {orgName}
                 </Link>
               </li>
               <li>
@@ -163,32 +169,44 @@ export default function Footer({ settings }) {
             </ul>
           </div>
 
-          {/* Contact */}
+          {/* Visit & Connect */}
           <div>
             <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider text-[#E9D9B3]">
-              Reach Us
+              Visit &amp; Connect
             </h4>
             <ul className="space-y-3 text-sm text-[#DCE4DF]">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C89D42]" />
-                <span>{settings?.address}</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 shrink-0 text-[#C89D42]" />
                 <a
-                  href={`tel:${settings?.phone}`}
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="hover:text-white"
                 >
-                  {settings?.phone}
+                  {address}
+                </a>
+              </li>
+              {regdOffice && (
+                <li className="flex items-start gap-2.5">
+                  <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C89D42]" />
+                  <span className="text-xs leading-relaxed">
+                    Regd. Office (Form 10AC): {regdOffice}
+                  </span>
+                </li>
+              )}
+              <li className="flex items-center gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-[#C89D42]" />
+                <a href={`tel:${phone}`} className="hover:text-white">
+                  {phone}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-[#C89D42]" />
                 <a
-                  href={`mailto:${settings?.email}`}
-                  className="hover:text-white"
+                  href={`mailto:${email}`}
+                  className="break-all hover:text-white"
                 >
-                  {settings?.email}
+                  {email}
                 </a>
               </li>
             </ul>

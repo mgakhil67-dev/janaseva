@@ -8,8 +8,8 @@ import { verifyPaymentSchema } from '@/lib/validation';
 import {
   createReceiptAccessToken,
   generateReceiptNumber,
-  sendOptionalReceiptEmail,
 } from '@/lib/receipt';
+import { sendDonationEmails } from '@/lib/email';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 export async function POST(request) {
@@ -121,6 +121,7 @@ export async function POST(request) {
         payment_status: 'paid',
         razorpay_payment_id,
         razorpay_signature,
+        payment_method: payment.method || existingDonation.payment_method || null,
         receipt_number: receiptNumber,
         verified_at: verifiedAt,
         failure_reason: null,
@@ -136,26 +137,31 @@ export async function POST(request) {
       );
     }
 
-    // 5. Optional email receipt if configured
+    // 5. Email notifications (non-blocking: email failure never fails payment)
     if (existingDonation.payment_status !== 'paid') {
       const { data: org } = await adminDb
         .from('organization_settings')
-        .select('organization_name, tax_exemption_enabled, tax_exemption_details')
+        .select(
+          'organization_name, email, tax_exemption_enabled, tax_exemption_details'
+        )
         .limit(1)
         .maybeSingle();
 
-      await sendOptionalReceiptEmail({
-        to: updated.donor_email,
-        donorName: updated.is_anonymous ? 'Well-Wisher' : updated.donor_name,
+      await sendDonationEmails({
+        donorEmail: updated.donor_email,
+        donorName: updated.donor_name,
+        donorPhone: updated.donor_phone,
         amount: updated.amount,
         category: updated.donation_category,
         receiptNumber: updated.receipt_number,
         paymentId: updated.razorpay_payment_id,
         paidAt: updated.verified_at,
-        orgName: org?.organization_name || 'Ashrama Care',
+        isAnonymous: updated.is_anonymous,
+        orgName: org?.organization_name || 'Janaseva Ashrama',
+        orgEmail: org?.email,
         taxExemptionEnabled: Boolean(org?.tax_exemption_enabled),
         taxExemptionDetails: org?.tax_exemption_details || '',
-      });
+      }).catch(() => {});
     }
 
     const receiptToken = createReceiptAccessToken(

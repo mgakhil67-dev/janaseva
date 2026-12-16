@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Eye,
+  EyeOff,
   FileText,
   Loader2,
   Plus,
@@ -100,7 +102,7 @@ export default function AdminSettingsPage() {
       if (!res.ok) {
         setError(json.error || 'Failed to save settings.');
       } else {
-        setSavedMsg('Organization settings updated successfully.');
+        setSavedMsg('Website settings saved to Supabase.');
       }
     } finally {
       setSaving(false);
@@ -160,6 +162,15 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const handleToggleDocumentPublish = async (doc) => {
+    await fetch('/api/admin/documents', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: doc.id, is_verified: !doc.is_verified }),
+    });
+    await loadAll();
+  };
+
   const handleDeleteDocument = async (id) => {
     if (!confirm('Remove this transparency document?')) return;
     await fetch(`/api/admin/documents?id=${encodeURIComponent(id)}`, {
@@ -180,11 +191,11 @@ export default function AdminSettingsPage() {
     <div className="space-y-8">
       <div>
         <h1 className="font-serif text-3xl font-bold text-[#1F2421]">
-          Organization Settings &amp; Transparency Records
+          Website Settings &amp; Transparency Documents
         </h1>
         <p className="text-sm text-[#525B56]">
-          Manage public contact details, About narratives, social links, and
-          verified registration/financial reports.
+          Manage public contact details, Regd. Office, About narratives, social
+          links, and verified registration/financial documents.
         </p>
       </div>
 
@@ -259,7 +270,6 @@ export default function AdminSettingsPage() {
               onChange={(e) =>
                 setSettings({ ...settings, whatsapp_number: e.target.value })
               }
-              placeholder="919876543210"
               className="mt-1.5 w-full rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-4 py-2.5 text-sm"
             />
           </div>
@@ -278,7 +288,9 @@ export default function AdminSettingsPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-semibold">Campus Address</label>
+            <label className="block text-sm font-semibold">
+              Ashrama Address
+            </label>
             <textarea
               rows={2}
               value={settings.address || ''}
@@ -289,12 +301,41 @@ export default function AdminSettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold">Visiting Hours</label>
+            <label className="block text-sm font-semibold">
+              Regd. Office (Form 10AC)
+            </label>
             <textarea
               rows={2}
+              value={settings.regd_office || ''}
+              onChange={(e) =>
+                setSettings({ ...settings, regd_office: e.target.value })
+              }
+              className="mt-1.5 w-full rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-4 py-2.5 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-sm font-semibold">Visiting Hours</label>
+            <input
+              type="text"
               value={settings.visiting_hours || ''}
               onChange={(e) =>
                 setSettings({ ...settings, visiting_hours: e.target.value })
+              }
+              className="mt-1.5 w-full rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-4 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold">
+              Google Maps Link URL
+            </label>
+            <input
+              type="url"
+              value={settings.maps_url || ''}
+              onChange={(e) =>
+                setSettings({ ...settings, maps_url: e.target.value })
               }
               className="mt-1.5 w-full rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-4 py-2.5 text-sm"
             />
@@ -325,7 +366,7 @@ export default function AdminSettingsPage() {
                 <img
                   src={settings.logo_url}
                   alt="Logo preview"
-                  className="h-10 w-10 rounded-full object-cover border"
+                  className="h-10 w-10 rounded-full border object-cover"
                 />
               )}
             </div>
@@ -333,7 +374,7 @@ export default function AdminSettingsPage() {
 
           <div>
             <label className="block text-sm font-semibold">
-              Google Maps Embed URL (iframe src)
+              Google Maps Embed URL (Optional iframe src)
             </label>
             <input
               type="url"
@@ -449,7 +490,7 @@ export default function AdminSettingsPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-4 space-y-3">
+        <div className="space-y-3 rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-4">
           <label className="flex items-center gap-2.5 text-sm font-semibold text-[#1F2421]">
             <input
               type="checkbox"
@@ -464,7 +505,6 @@ export default function AdminSettingsPage() {
             />
             <span>
               Organization holds verified 80G / tax-exemption eligibility
-              (enable only when legally verified)
             </span>
           </label>
           {settings.tax_exemption_enabled && (
@@ -493,19 +533,19 @@ export default function AdminSettingsPage() {
           ) : (
             <Save className="h-4 w-4 text-[#E9D9B3]" />
           )}
-          Save Organization Settings
+          Save Website Settings
         </button>
       </form>
 
-      {/* Verified Registration & Financial Documents */}
-      <div className="rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-sm space-y-5">
+      {/* Transparency Documents Management */}
+      <div className="space-y-5 rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-sm">
         <div>
           <h2 className="font-serif text-2xl font-bold text-[#1F2421]">
-            Verified Transparency Documents
+            Transparency Document Management
           </h2>
           <p className="text-xs text-[#525B56]">
-            Upload verified registration certificates or audited financial
-            reports (PDF/JPG/PNG, max 10MB).
+            Upload, verify, publish/unpublish, and remove official registration
+            certificates and financial reports (PDF/JPG/PNG, max 10MB).
           </p>
         </div>
 
@@ -522,7 +562,7 @@ export default function AdminSettingsPage() {
               onChange={(e) =>
                 setDocForm({ ...docForm, title: e.target.value })
               }
-              placeholder="E.g. Annual Financial Statement"
+              placeholder="E.g. Form 10AC Registration Certificate"
               className="mt-1 w-full rounded-lg border border-[#DCD4C0] bg-white px-3 py-2 text-sm"
             />
           </div>
@@ -577,13 +617,23 @@ export default function AdminSettingsPage() {
               )}
             </div>
           </div>
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-2 flex items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-xs font-medium text-[#1F2421]">
+              <input
+                type="checkbox"
+                checked={docForm.is_verified}
+                onChange={(e) =>
+                  setDocForm({ ...docForm, is_verified: e.target.checked })
+                }
+              />
+              <span>Publish &amp; mark verified immediately</span>
+            </label>
             <button
               type="submit"
               className="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332] px-5 py-2 text-xs font-semibold text-white"
             >
               <Plus className="h-3.5 w-3.5" />
-              Publish Verified Document
+              Save Document
             </button>
           </div>
         </form>
@@ -591,13 +641,13 @@ export default function AdminSettingsPage() {
         <div className="divide-y divide-[#F2EDE2]">
           {documents.length === 0 ? (
             <p className="py-4 text-xs text-[#525B56]">
-              No transparency documents published yet.
+              No transparency documents uploaded yet.
             </p>
           ) : (
             documents.map((doc) => (
               <div
                 key={doc.id}
-                className="flex items-center justify-between py-3"
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
               >
                 <div className="flex items-center gap-3">
                   <FileText className="h-4 w-4 text-[#1B4332]" />
@@ -616,13 +666,34 @@ export default function AdminSettingsPage() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteDocument(doc.id)}
-                  className="rounded-lg border border-red-200 p-1.5 text-red-700 hover:bg-red-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleDocumentPublish(doc)}
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
+                      doc.is_verified
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {doc.is_verified ? (
+                      <>
+                        <Eye className="h-3.5 w-3.5" /> Published
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="h-3.5 w-3.5" /> Unpublished
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteDocument(doc.id)}
+                    className="rounded-lg border border-red-200 p-1.5 text-red-700 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))
           )}

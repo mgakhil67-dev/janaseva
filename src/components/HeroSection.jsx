@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Heart, ShieldCheck, Users } from 'lucide-react';
 
 export default function HeroSection({ settings }) {
+  const orgName = settings?.organization_name || 'Janaseva Ashrama';
   const tagline =
     settings?.tagline || '25 Children. One Family. A Brighter Future.';
 
@@ -29,8 +30,8 @@ export default function HeroSection({ settings }) {
           </h1>
 
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[#525B56] sm:text-lg">
-            Your kindness can provide education, nutritious food, healthcare and
-            a safe home for children who need it most.
+            At {orgName}, your kindness provides education, nutritious food,
+            healthcare, and a safe family home for 25 children.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -76,7 +77,7 @@ export default function HeroSection({ settings }) {
           </div>
         </motion.div>
 
-        {/* Right Editorial Image */}
+        {/* Right Ashrama Photo */}
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -86,16 +87,12 @@ export default function HeroSection({ settings }) {
           <div className="relative overflow-hidden rounded-3xl border border-[#E2DACB] bg-[#F2EDE2] shadow-xl">
             <img
               src="/images/hero-ashrama.jpg"
-              alt="Sunlit Ashrama courtyard and campus environment"
+              alt="Children gathered together at Janaseva Ashrama"
               className="aspect-[4/3] w-full object-cover"
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#133024]/85 via-[#133024]/35 to-transparent p-6 text-white">
-              <p className="font-serif text-xl font-semibold">
-                {tagline}
-              </p>
-              <p className="mt-1 text-xs text-[#E9D9B3]">
-                Temporary Placeholder Photo — Replace with authentic Ashrama photography
-              </p>
+              <p className="font-serif text-xl font-semibold">{orgName}</p>
+              <p className="mt-0.5 text-xs text-[#E9D9B3]">{tagline}</p>
             </div>
           </div>
         </motion.div>

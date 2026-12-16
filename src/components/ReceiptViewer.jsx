@@ -114,7 +114,7 @@ export default function ReceiptViewer({ receiptNumber, orderId, token }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${receipt.receiptNumber}-Ashrama-Care-Receipt.html`;
+    a.download = `${receipt.receiptNumber}-Janaseva-Ashrama-Receipt.html`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -194,7 +194,7 @@ export default function ReceiptViewer({ receiptNumber, orderId, token }) {
               </span>
               <div>
                 <h1 className="font-serif text-2xl font-bold">
-                  {organization?.organization_name || 'Ashrama Care'}
+                  {organization?.organization_name || 'Janaseva Ashrama'}
                 </h1>
                 <p className="text-xs text-[#DCE4DF]">
                   {organization?.address}

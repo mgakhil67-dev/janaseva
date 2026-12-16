@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Photo Gallery',
   description:
-    'Explore moments of learning, meals, sports, celebrations, and community life at Ashrama Care.',
+    'Explore moments of learning, meals, sports, celebrations, and community life at Janaseva Ashrama.',
 };
 
 export default async function GalleryPage() {

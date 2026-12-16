@@ -11,7 +11,6 @@ import VolunteerSection from '@/components/VolunteerSection';
 import TransparencySection from '@/components/TransparencySection';
 import ContactSection from '@/components/ContactSection';
 import Footer from '@/components/Footer';
-import FloatingDonateButton from '@/components/FloatingDonateButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +34,6 @@ export default async function HomePage() {
         <ContactSection settings={settings} />
       </main>
       <Footer settings={settings} />
-      <FloatingDonateButton />
     </div>
   );
 }

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Volunteer',
   description:
-    'Register as a volunteer mentor, tutor, or community supporter with Ashrama Care.',
+    'Register as a volunteer mentor, tutor, or community supporter with Janaseva Ashrama.',
 };
 
 export default async function VolunteerPage() {

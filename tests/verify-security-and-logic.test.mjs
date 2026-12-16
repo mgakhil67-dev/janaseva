@@ -73,7 +73,7 @@ test('Razorpay webhook signature verification validates raw body correctly', () 
 
 test('Receipt number format and HMAC anti-enumeration token verification', () => {
   const receipt = generateReceiptNumber();
-  assert.match(receipt, /^AC-\d{8}-[A-F0-9]{6}$/);
+  assert.match(receipt, /^JSA-\d{8}-[A-F0-9]{6}$/);
 
   const orderId = 'order_ABC123';
   const token = createReceiptAccessToken(receipt, orderId);

@@ -20,18 +20,20 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.organization_settings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_name TEXT NOT NULL DEFAULT 'Ashrama Care',
+  organization_name TEXT NOT NULL DEFAULT 'Janaseva Ashrama',
   tagline TEXT NOT NULL DEFAULT '25 Children. One Family. A Brighter Future.',
-  address TEXT NOT NULL DEFAULT 'Campus Address To Be Updated by Organization Administration',
-  phone TEXT NOT NULL DEFAULT '+91 00000 00000',
-  whatsapp_number TEXT NOT NULL DEFAULT '910000000000',
-  email TEXT NOT NULL DEFAULT 'care@ashramacare.org',
+  address TEXT NOT NULL DEFAULT 'Ashrama: #27, Gundu Thopu Turahalli, Near Govt School, Jayanagar Housing Society Layout, Subramanyapura, Bangalore - 560061',
+  regd_office TEXT DEFAULT 'No.26/34, 50 Feet Road, T G Layout, Kathriguppe S.O, Bangalore South, BANGALORE, Karnataka 560085, INDIA',
+  phone TEXT NOT NULL DEFAULT '+91 9980359595',
+  whatsapp_number TEXT NOT NULL DEFAULT '919980359595',
+  email TEXT NOT NULL DEFAULT 'janasevaorphanage31@gmail.com',
   logo_url TEXT,
-  about_text TEXT NOT NULL DEFAULT 'Ashrama Care is a dedicated residential home committed to nurturing 25 children with warm care, nutritious daily meals, quality schooling, healthcare, and a safe family-like environment.',
-  history_text TEXT NOT NULL DEFAULT 'Established with a community vision to ensure no child grows up without care and opportunity, our Ashrama serves as a stable home where 25 children receive holistic support and guidance.',
+  about_text TEXT NOT NULL DEFAULT 'Janaseva Ashrama is a dedicated residential home committed to nurturing 25 children with warm care, nutritious daily meals, quality schooling, healthcare, and a safe family-like environment.',
+  history_text TEXT NOT NULL DEFAULT 'Established with a community vision to ensure no child grows up without care and opportunity, Janaseva Ashrama serves as a stable home where 25 children receive holistic support and guidance.',
   mission_text TEXT NOT NULL DEFAULT 'To provide every child in our care with wholesome nutrition, quality education, attentive healthcare, emotional well-being, and moral values in a dignified home.',
   vision_text TEXT NOT NULL DEFAULT 'A compassionate society where every child, regardless of background, thrives with security, education, and hope for a brighter tomorrow.',
-  visiting_hours TEXT NOT NULL DEFAULT 'Monday to Sunday, 10:00 AM - 5:30 PM (Prior appointment recommended)',
+  visiting_hours TEXT NOT NULL DEFAULT '10:00 AM – 6:00 PM (Prior notice requested)',
+  maps_url TEXT DEFAULT 'https://maps.app.goo.gl/FMaM6eLKk3nNJmth8',
   map_embed_url TEXT,
   social_links JSONB NOT NULL DEFAULT '{}'::jsonb,
   tax_exemption_enabled BOOLEAN NOT NULL DEFAULT FALSE,
@@ -393,7 +395,7 @@ CREATE POLICY "Admins can manage transparency docs"
 -- DEFAULT SEED FOR INITIAL ORGANIZATION SETTINGS ROW (Editable from Admin)
 -- -----------------------------------------------------------------------------
 INSERT INTO public.organization_settings (organization_name, tagline)
-SELECT 'Ashrama Care', '25 Children. One Family. A Brighter Future.'
+SELECT 'Janaseva Ashrama', '25 Children. One Family. A Brighter Future.'
 WHERE NOT EXISTS (SELECT 1 FROM public.organization_settings);
 
 -- -----------------------------------------------------------------------------

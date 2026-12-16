@@ -2,14 +2,17 @@
 
 import { useState } from 'react';
 import {
+  Building2,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Loader2,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
 } from 'lucide-react';
+import { DEFAULT_ORG_SETTINGS } from '@/constants/site';
 
 export default function ContactSection({ settings = {} }) {
   const [form, setForm] = useState({
@@ -23,11 +26,19 @@ export default function ContactSection({ settings = {} }) {
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
 
-  const orgName = settings?.organization_name || 'Ashrama Care';
-  const whatsappClean = (settings?.whatsapp_number || '910000000000').replace(
-    /[^\d]/g,
-    ''
-  );
+  const orgName =
+    settings?.organization_name || DEFAULT_ORG_SETTINGS.organization_name;
+  const phone = settings?.phone || DEFAULT_ORG_SETTINGS.phone;
+  const email = settings?.email || DEFAULT_ORG_SETTINGS.email;
+  const address = settings?.address || DEFAULT_ORG_SETTINGS.address;
+  const regdOffice =
+    settings?.regd_office || DEFAULT_ORG_SETTINGS.regd_office;
+  const visitingHours =
+    settings?.visiting_hours || DEFAULT_ORG_SETTINGS.visiting_hours;
+  const mapsUrl = settings?.maps_url || DEFAULT_ORG_SETTINGS.maps_url;
+  const whatsappClean = (
+    settings?.whatsapp_number || DEFAULT_ORG_SETTINGS.whatsapp_number
+  ).replace(/[^\d]/g, '');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -59,7 +70,7 @@ export default function ContactSection({ settings = {} }) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-xs font-bold uppercase tracking-widest text-[#C89D42]">
-            Contact &amp; Visits
+            Visit &amp; Connect
           </p>
           <h2 className="mt-2 font-serif text-3xl font-bold text-[#1F2421] sm:text-4xl">
             Get in Touch With {orgName}
@@ -71,29 +82,22 @@ export default function ContactSection({ settings = {} }) {
         </div>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-12">
-          {/* Contact Details + Map */}
+          {/* Visit & Connect Details */}
           <div className="space-y-6 lg:col-span-5">
             <div className="rounded-3xl border border-[#DFD4BC] bg-white p-6 shadow-sm">
               <h3 className="font-serif text-2xl font-bold text-[#1F2421]">
-                Ashrama Details
+                Visit &amp; Connect
               </h3>
               <ul className="mt-5 space-y-4 text-sm text-[#3F4742]">
-                <li className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#1B4332]" />
-                  <div>
-                    <p className="font-semibold text-[#1F2421]">Address</p>
-                    <p>{settings?.address}</p>
-                  </div>
-                </li>
                 <li className="flex items-start gap-3">
                   <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#1B4332]" />
                   <div>
                     <p className="font-semibold text-[#1F2421]">Phone</p>
                     <a
-                      href={`tel:${settings?.phone}`}
-                      className="hover:text-[#1B4332]"
+                      href={`tel:${phone}`}
+                      className="font-medium text-[#1B4332] hover:underline"
                     >
-                      {settings?.phone}
+                      {phone}
                     </a>
                   </div>
                 </li>
@@ -102,40 +106,77 @@ export default function ContactSection({ settings = {} }) {
                   <div>
                     <p className="font-semibold text-[#1F2421]">Email</p>
                     <a
-                      href={`mailto:${settings?.email}`}
-                      className="hover:text-[#1B4332]"
+                      href={`mailto:${email}`}
+                      className="font-medium text-[#1B4332] hover:underline break-all"
                     >
-                      {settings?.email}
+                      {email}
                     </a>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#1B4332]" />
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#1B4332]" />
                   <div>
                     <p className="font-semibold text-[#1F2421]">
-                      Visiting Information
+                      Ashrama Address
                     </p>
-                    <p>{settings?.visiting_hours}</p>
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-start gap-1 text-[#1B4332] hover:underline"
+                    >
+                      <span>{address}</span>
+                    </a>
+                  </div>
+                </li>
+                {regdOffice && (
+                  <li className="flex items-start gap-3">
+                    <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1B4332]" />
+                    <div>
+                      <p className="font-semibold text-[#1F2421]">
+                        Regd. Office (Form 10AC)
+                      </p>
+                      <p>{regdOffice}</p>
+                    </div>
+                  </li>
+                )}
+                <li className="flex items-start gap-3">
+                  <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#1B4332]" />
+                  <div>
+                    <p className="font-semibold text-[#1F2421]">Visiting</p>
+                    <p>{visitingHours}</p>
                   </div>
                 </li>
               </ul>
 
-              <a
-                href={`https://wa.me/${whatsappClean}?text=${encodeURIComponent(
-                  `Hello ${orgName}, I would like to connect regarding the children.`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-sm font-semibold text-[#0F2418] transition hover:brightness-105"
-              >
-                <MessageCircle className="h-4 w-4" />
-                Connect via WhatsApp
-              </a>
+              <div className="mt-6 flex flex-col gap-3">
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#1B4332] bg-[#FAF8F3] px-5 py-2.5 text-sm font-semibold text-[#1B4332] transition hover:bg-[#1B4332] hover:text-white"
+                >
+                  <MapPin className="h-4 w-4" />
+                  <span>Open Location in Google Maps</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+
+                <a
+                  href={`https://wa.me/${whatsappClean}?text=${encodeURIComponent(
+                    `Hello ${orgName}, I would like to connect regarding the children.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-sm font-semibold text-[#0F2418] transition hover:brightness-105"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Connect via WhatsApp
+                </a>
+              </div>
             </div>
 
-            {/* Google Maps Integration */}
-            <div className="overflow-hidden rounded-3xl border border-[#DFD4BC] bg-white shadow-sm">
-              {settings?.map_embed_url ? (
+            {settings?.map_embed_url && (
+              <div className="overflow-hidden rounded-3xl border border-[#DFD4BC] bg-white shadow-sm">
                 <iframe
                   title={`${orgName} Location Map`}
                   src={settings.map_embed_url}
@@ -143,19 +184,8 @@ export default function ContactSection({ settings = {} }) {
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
-              ) : (
-                <div className="flex h-48 flex-col items-center justify-center bg-[#FAF8F3] p-6 text-center text-sm text-[#525B56]">
-                  <MapPin className="h-7 w-7 text-[#1B4332]" />
-                  <p className="mt-2 font-semibold text-[#1F2421]">
-                    Google Maps Embed Ready
-                  </p>
-                  <p className="mt-1 text-xs">
-                    Add your Google Maps embed URL in Admin Dashboard &gt;
-                    Organization Settings to display an interactive campus map.
-                  </p>
-                </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Contact Form */}
@@ -227,7 +257,7 @@ export default function ContactSection({ settings = {} }) {
                         onChange={(e) =>
                           setForm({ ...form, phone: e.target.value })
                         }
-                        placeholder="+91 98765 43210"
+                        placeholder="+91 99803 59595"
                         className="mt-1.5 w-full rounded-xl border border-[#DCD4C0] bg-[#FAF8F3] px-4 py-2.5 text-sm focus:border-[#1B4332] focus:bg-white focus:outline-none"
                       />
                     </div>
