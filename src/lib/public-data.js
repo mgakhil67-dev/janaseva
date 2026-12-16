@@ -1,5 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
-import { DEFAULT_ORG_SETTINGS } from '@/constants/site';
+import {
+  DEFAULT_GALLERY_ITEMS,
+  DEFAULT_ORG_SETTINGS,
+} from '@/constants/site';
 
 export async function getPublicSiteData() {
   const supabase = await createClient();
@@ -9,7 +12,7 @@ export async function getPublicSiteData() {
       configured: false,
       settings: DEFAULT_ORG_SETTINGS,
       campaigns: [],
-      gallery: [],
+      gallery: DEFAULT_GALLERY_ITEMS,
       documents: [],
       impactStats: {
         children_supported: 25,
@@ -46,11 +49,13 @@ export async function getPublicSiteData() {
         supabase.rpc('get_public_impact_stats'),
       ]);
 
+    const dbGallery = galleryRes.data || [];
+
     return {
       configured: true,
       settings: settingsRes.data || DEFAULT_ORG_SETTINGS,
       campaigns: campaignsRes.data || [],
-      gallery: galleryRes.data || [],
+      gallery: dbGallery.length > 0 ? dbGallery : DEFAULT_GALLERY_ITEMS,
       documents: docsRes.data || [],
       impactStats: statsRes.data || {
         children_supported: 25,
@@ -65,7 +70,7 @@ export async function getPublicSiteData() {
       configured: true,
       settings: DEFAULT_ORG_SETTINGS,
       campaigns: [],
-      gallery: [],
+      gallery: DEFAULT_GALLERY_ITEMS,
       documents: [],
       impactStats: {
         children_supported: 25,

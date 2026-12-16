@@ -193,3 +193,62 @@ export const DEFAULT_ORG_SETTINGS = {
   tax_exemption_enabled: false,
   tax_exemption_details: '',
 };
+
+export const DEFAULT_GALLERY_ITEMS = [
+  {
+    id: 'ashrama-gallery-1',
+    title: 'Community Awareness Walk',
+    description:
+      'Janaseva Ashrama children participating in a local awareness rally with educational posters.',
+    image_url: '/images/gallery/gallery-awareness-rally.jpg',
+    category: 'Community Activities',
+  },
+  {
+    id: 'ashrama-gallery-2',
+    title: 'Independence Day Flag Hoisting & Rangoli',
+    description:
+      'Celebrating Independence Day together at the Ashrama courtyard with patriotic rangoli.',
+    image_url: '/images/gallery/gallery-independence-day.jpg',
+    category: 'Celebrations',
+  },
+  {
+    id: 'ashrama-gallery-3',
+    title: 'National Day Celebration',
+    description:
+      'Children dressed in tricolor attire gathering for morning flag ceremonies and cultural programs.',
+    image_url: '/images/gallery/gallery-patriotism-celebration.jpg',
+    category: 'Celebrations',
+  },
+  {
+    id: 'ashrama-gallery-4',
+    title: 'Evening Study & Teacher Mentorship',
+    description:
+      'Guided homework, reading, and classroom instruction in the Ashrama study hall.',
+    image_url: '/images/gallery/gallery-study-mentorship.jpg',
+    category: 'Education',
+  },
+  {
+    id: 'ashrama-gallery-5',
+    title: 'Team Bonding & Recreation',
+    description:
+      'Joyful group circle games and recreation building friendship and confidence.',
+    image_url: '/images/gallery/gallery-team-recreation.jpg',
+    category: 'Sports',
+  },
+  {
+    id: 'ashrama-gallery-6',
+    title: 'Daily Milk & Nutrition Hour',
+    description:
+      'Healthy warm milk and daily nourishment shared together by the children.',
+    image_url: '/images/gallery/gallery-milk-nutrition.jpg',
+    category: 'Food and Nutrition',
+  },
+  {
+    id: 'ashrama-gallery-7',
+    title: 'Morning Assembly & Discipline',
+    description:
+      'All 25 children together during morning assembly in their Ashrama uniforms.',
+    image_url: '/images/gallery/gallery-morning-assembly.jpg',
+    category: 'Community Activities',
+  },
+];

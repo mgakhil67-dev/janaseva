@@ -207,7 +207,7 @@ export const campaignSchema = z.object({
     .max(100000000),
   image_url: z.string().trim().url().optional().nullable().or(z.literal('')),
   storage_path: z.string().trim().optional().nullable().or(z.literal('')),
-  status: z.enum(['active', 'paused', 'completed']).default('active'),
+  status: z.enum(['active', 'paused', 'completed', 'archived']).default('active'),
 });
 
 export const gallerySchema = z.object({
@@ -225,7 +225,13 @@ export const gallerySchema = z.object({
     })
     .optional()
     .default(''),
-  image_url: z.string().trim().url('Valid image URL is required.'),
+  image_url: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v.startsWith('/images/') || /^https?:\/\/.+/.test(v),
+      'Valid image URL is required.'
+    ),
   storage_path: z.string().trim().optional().nullable(),
   category: z.enum(GALLERY_CATEGORY_NAMES),
 });

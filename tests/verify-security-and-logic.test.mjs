@@ -19,6 +19,10 @@ import {
 } from '../src/lib/validation.js';
 import { escapeCsvCell } from '../src/lib/format.js';
 import { checkRateLimit } from '../src/lib/rate-limit.js';
+import {
+  getSupabaseAdminConfig,
+  getSupabasePublicConfig,
+} from '../src/lib/supabase/config.js';
 
 test('Razorpay payment signature verification accepts valid HMAC and rejects tampered signatures', () => {
   process.env.RAZORPAY_KEY_SECRET = 'test_secret_key_12345';
@@ -141,4 +145,50 @@ test('Rate limiter blocks excessive requests within window', () => {
   const blocked = checkRateLimit(key, { limit: 3, windowMs: 60000 });
   assert.equal(blocked.allowed, false);
   assert.ok(blocked.retryAfterSec >= 1);
+});
+
+test('Supabase config validator detects missing, placeholder, invalid URLs, and valid values', () => {
+  const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const prevAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const prevSrv = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  try {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    const missing = getSupabasePublicConfig();
+    assert.equal(missing.configured, false);
+    assert.deepEqual(missing.missingVars, [
+      'NEXT_PUBLIC_SUPABASE_URL',
+      'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    ]);
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://your-project-id.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'your-supabase-anon-key';
+    const placeholder = getSupabasePublicConfig();
+    assert.equal(placeholder.configured, false);
+    assert.deepEqual(placeholder.missingVars, [
+      'NEXT_PUBLIC_SUPABASE_URL',
+      'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    ]);
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'not-a-url';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.valid';
+    const invalidUrl = getSupabasePublicConfig();
+    assert.equal(invalidUrl.configured, false);
+    assert.deepEqual(invalidUrl.invalidVars, ['NEXT_PUBLIC_SUPABASE_URL']);
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://abcdefghij.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-real-key-value';
+    assert.equal(getSupabasePublicConfig().configured, true);
+    assert.equal(getSupabaseAdminConfig().configured, true);
+  } finally {
+    if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+    if (prevAnon === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
+    if (prevSrv === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = prevSrv;
+  }
 });

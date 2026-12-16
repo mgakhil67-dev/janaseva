@@ -1,21 +1,23 @@
 import { createClient } from '@supabase/supabase-js';
+import { getSupabaseAdminConfig } from '@/lib/supabase/config';
 
 let adminClient = null;
+let cachedConfigKey = '';
 
 export function createAdminClient() {
   if (typeof window !== 'undefined') {
     throw new Error('createAdminClient must never be called in browser code.');
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!url || !serviceRoleKey) {
+  const config = getSupabaseAdminConfig();
+  if (!config.configured) {
     return null;
   }
 
-  if (!adminClient) {
-    adminClient = createClient(url, serviceRoleKey, {
+  const nextKey = `${config.url}::${config.serviceRoleKey.slice(-8)}`;
+  if (!adminClient || cachedConfigKey !== nextKey) {
+    cachedConfigKey = nextKey;
+    adminClient = createClient(config.url, config.serviceRoleKey, {
       auth: {
         autoRefreshToken: false,
         persistSession: false,

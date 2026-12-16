@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { DEFAULT_ORG_SETTINGS } from '@/constants/site';
+import {
+  DEFAULT_GALLERY_ITEMS,
+  DEFAULT_ORG_SETTINGS,
+} from '@/constants/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +15,7 @@ export async function GET() {
       configured: false,
       settings: DEFAULT_ORG_SETTINGS,
       campaigns: [],
-      gallery: [],
+      gallery: DEFAULT_GALLERY_ITEMS,
       documents: [],
       impactStats: {
         children_supported: 25,
@@ -30,7 +33,9 @@ export async function GET() {
         supabase.from('organization_settings').select('*').limit(1).maybeSingle(),
         supabase
           .from('campaigns')
-          .select('id, title, slug, description, target_amount, amount_raised, image_url, status, created_at')
+          .select(
+            'id, title, slug, description, target_amount, amount_raised, image_url, status, created_at'
+          )
           .in('status', ['active', 'completed'])
           .order('created_at', { ascending: false }),
         supabase
@@ -39,17 +44,21 @@ export async function GET() {
           .order('created_at', { ascending: false }),
         supabase
           .from('transparency_documents')
-          .select('id, title, document_type, description, file_url, published_year, is_verified, created_at')
+          .select(
+            'id, title, document_type, description, file_url, published_year, is_verified, created_at'
+          )
           .eq('is_verified', true)
           .order('created_at', { ascending: false }),
         supabase.rpc('get_public_impact_stats'),
       ]);
 
+    const dbGallery = galleryRes.data || [];
+
     return NextResponse.json({
       configured: true,
       settings: settingsRes.data || DEFAULT_ORG_SETTINGS,
       campaigns: campaignsRes.data || [],
-      gallery: galleryRes.data || [],
+      gallery: dbGallery.length > 0 ? dbGallery : DEFAULT_GALLERY_ITEMS,
       documents: docsRes.data || [],
       impactStats: statsRes.data || {
         children_supported: 25,
@@ -59,14 +68,14 @@ export async function GET() {
         active_campaigns_count: 0,
       },
     });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       {
         configured: true,
         error: 'Unable to load public data.',
         settings: DEFAULT_ORG_SETTINGS,
         campaigns: [],
-        gallery: [],
+        gallery: DEFAULT_GALLERY_ITEMS,
         documents: [],
         impactStats: {
           children_supported: 25,
