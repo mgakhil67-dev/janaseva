@@ -1,22 +1,29 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import {
+  Check,
   CheckCircle2,
+  Clock,
+  Copy,
   CreditCard,
+  ExternalLink,
   Heart,
   Loader2,
   Lock,
+  QrCode,
   Receipt,
   RefreshCw,
   ShieldCheck,
   Smartphone,
   XCircle,
+  Zap,
   ArrowLeft,
   ArrowRight,
 } from 'lucide-react';
 import {
+  DIRECT_UPI_DETAILS,
   DONATION_CATEGORIES,
   PRESET_DONATION_AMOUNTS,
 } from '@/constants/site';
@@ -53,7 +60,26 @@ export default function DonationFlow({ campaigns = [], settings = {} }) {
   const [loading, setLoading] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [paymentResult, setPaymentResult] = useState(null); // { status: 'success' | 'failed' | 'cancelled', receiptNumber, orderId, paymentId, receiptToken, donation, message }
+  const [paymentResult, setPaymentResult] = useState(null); // { status: 'success' | 'pending_upi' | 'failed' | 'cancelled', ... }
+
+  const [razorpayReady, setRazorpayReady] = useState(false);
+  const [qrTab, setQrTab] = useState('standee'); // 'standee' | 'dynamic'
+  const [upiCopied, setUpiCopied] = useState(false);
+  const [utrNumber, setUtrNumber] = useState('');
+  const [submittingUpi, setSubmittingUpi] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((j) => {
+        if (active) setRazorpayReady(Boolean(j?.razorpayConfigured));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeCampaigns = campaigns.filter((c) => c.status === 'active');
   const selectedCampaign = activeCampaigns.find(
@@ -297,7 +323,85 @@ export default function DonationFlow({ campaigns = [], settings = {} }) {
     setPaymentResult(null);
     setErrorMsg('');
     setDonorMessage('');
+    setUtrNumber('');
     setStep(1);
+  };
+
+  const handleCopyUpi = async () => {
+    try {
+      await navigator.clipboard.writeText(DIRECT_UPI_DETAILS.upiId);
+      setUpiCopied(true);
+      setTimeout(() => setUpiCopied(false), 2500);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const upiDeepLink = `upi://pay?pa=${encodeURIComponent(
+    DIRECT_UPI_DETAILS.upiId
+  )}&pn=${encodeURIComponent(
+    DIRECT_UPI_DETAILS.merchantName
+  )}&am=${encodeURIComponent(
+    Number(effectiveAmount || 0).toFixed(2)
+  )}&cu=INR&tn=${encodeURIComponent(
+    `Janaseva Ashrama - ${selectedCategory}`.slice(0, 60)
+  )}`;
+
+  const handleDirectUpiSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    const cleanUtr = utrNumber.trim().toUpperCase();
+    if (!/^[A-Z0-9]{8,40}$/.test(cleanUtr)) {
+      setErrorMsg(
+        'Please enter your valid UPI Transaction ID / 12-digit UTR number after scanning and paying.'
+      );
+      return;
+    }
+
+    setSubmittingUpi(true);
+    try {
+      const res = await fetch('/api/donations/direct-upi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          donorName: donorName.trim(),
+          donorEmail: donorEmail.trim(),
+          donorPhone: donorPhone.trim(),
+          amount: effectiveAmount,
+          donationCategory: selectedCategory,
+          campaignId: selectedCampaignId || null,
+          donorMessage: donorMessage.trim(),
+          isAnonymous,
+          panNumber: includePanBilling ? panNumber.trim().toUpperCase() : '',
+          billingAddress: includePanBilling ? billingAddress.trim() : '',
+          utrNumber: cleanUtr,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(
+          json.error ||
+            'Could not save your UPI reference. Please verify your UTR and try again.'
+        );
+        return;
+      }
+
+      setPaymentResult({
+        status: 'pending_upi',
+        referenceId: json.referenceId,
+        utrNumber: json.utrNumber,
+        amount: json.amount,
+        donorName: isAnonymous ? 'Anonymous Donor' : donorName.trim(),
+        donationCategory: selectedCategory,
+      });
+      setStep(7);
+    } catch {
+      setErrorMsg('Network error while submitting UPI payment reference.');
+    } finally {
+      setSubmittingUpi(false);
+    }
   };
 
   return (
@@ -796,7 +900,7 @@ export default function DonationFlow({ campaigns = [], settings = {} }) {
               </form>
             )}
 
-            {/* STEP 4: Donation Summary & Proceed to Razorpay */}
+            {/* STEP 4: Donation Summary & Payment */}
             {step === 4 && (
               <div className="space-y-6">
                 <div className="rounded-2xl border border-[#E5DEC9] bg-[#FAF8F3] p-5">
@@ -808,7 +912,6 @@ export default function DonationFlow({ campaigns = [], settings = {} }) {
                       <dt className="text-[#525B56]">Category / Campaign</dt>
                       <dd className="font-semibold text-[#1F2421]">
                         {selectedCategory}
-                        {selectedCampaign ? '' : ''}
                       </dd>
                     </div>
                     <div className="flex justify-between">
@@ -839,55 +942,241 @@ export default function DonationFlow({ campaigns = [], settings = {} }) {
                   </dl>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#E5DEC9] bg-white px-4 py-3 text-xs text-[#525B56]">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#1B4332]">
-                    <Smartphone className="h-4 w-4 text-[#C89D42]" />
-                    UPI / Google Pay / PhonePe
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#1B4332]">
-                    <CreditCard className="h-4 w-4 text-[#C89D42]" />
-                    Debit &amp; Credit Cards
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#1B4332]">
-                    <ShieldCheck className="h-4 w-4 text-[#C89D42]" />
-                    Net Banking
-                  </span>
+                {/* Direct Axis Bank Scan & Pay Scanner & Account Details */}
+                <div className="overflow-hidden rounded-2xl border border-[#C7DFD1] bg-[#FAFDFB] p-5 sm:p-6">
+                  <div className="flex flex-col items-center text-center">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-[#1B4332]">
+                      <Zap className="h-3.5 w-3.5 text-[#C89D42]" />
+                      Scan &amp; Pay (0% Platform Fee &bull; Direct Axis Bank)
+                    </span>
+
+                    {/* Switch between Standee Photo QR and Mobile UPI Deep Link */}
+                    <div className="mt-4 grid w-full max-w-md grid-cols-2 rounded-full border border-[#DCE6DF] bg-white p-1">
+                      <button
+                        type="button"
+                        onClick={() => setQrTab('standee')}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition ${
+                          qrTab === 'standee'
+                            ? 'bg-[#143024] text-white shadow-sm'
+                            : 'text-[#525B56] hover:text-[#1F2421]'
+                        }`}
+                      >
+                        <QrCode className="h-3.5 w-3.5" />
+                        Axis Standee QR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setQrTab('dynamic')}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition ${
+                          qrTab === 'dynamic'
+                            ? 'bg-[#143024] text-white shadow-sm'
+                            : 'text-[#525B56] hover:text-[#1F2421]'
+                        }`}
+                      >
+                        <Smartphone className="h-3.5 w-3.5" />
+                        UPI App ({formatINR(effectiveAmount)})
+                      </button>
+                    </div>
+
+                    {qrTab === 'standee' ? (
+                      <div className="mt-5 flex flex-col items-center">
+                        <div className="overflow-hidden rounded-2xl border-2 border-[#68B088] bg-white p-2 shadow-sm">
+                          <img
+                            src={DIRECT_UPI_DETAILS.qrImage}
+                            alt="Official Axis Bank Merchant Standee QR for Janaseva Samruddi Educati"
+                            className="max-h-72 w-auto rounded-xl object-contain"
+                          />
+                        </div>
+                        <p className="mt-3 text-xs font-semibold text-[#1B4332]">
+                          &check; Official Axis Bank Merchant Standee (Banashankari Branch)
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="mt-5 w-full max-w-md rounded-2xl border border-[#DFD4BC] bg-white p-5 text-center shadow-sm">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#525B56]">
+                          Pay Directly via GPay, PhonePe, Paytm or BHIM
+                        </p>
+                        <p className="mt-2 font-serif text-3xl font-bold text-[#1B4332]">
+                          {formatINR(effectiveAmount)}
+                        </p>
+                        <p className="mt-1 text-xs text-[#525B56]">
+                          To: {DIRECT_UPI_DETAILS.merchantName}
+                        </p>
+                        <a
+                          href={upiDeepLink}
+                          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#133024]"
+                        >
+                          <Smartphone className="h-4 w-4 text-[#E9D9B3]" />
+                          Open UPI App to Pay {formatINR(effectiveAmount)}
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                        <p className="mt-2.5 text-[11px] text-[#525B56]">
+                          If on desktop, switch to the <strong>Axis Standee QR</strong> tab and scan with any UPI app.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Merchant & Account Details Card */}
+                  <div className="mt-5 rounded-2xl border border-[#E5DEC9] bg-white p-4 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F2EDE2] pb-3">
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525B56]">
+                          Trust Merchant Name
+                        </p>
+                        <p className="text-sm font-bold text-[#1F2421]">
+                          {DIRECT_UPI_DETAILS.merchantName}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-[#1B4332]">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Verified NGO
+                      </span>
+                    </div>
+
+                    <div className="grid gap-3 border-b border-[#F2EDE2] py-3 text-xs sm:grid-cols-2">
+                      <div>
+                        <p className="font-semibold uppercase tracking-wider text-[#525B56]">
+                          Bank &amp; Branch
+                        </p>
+                        <p className="mt-0.5 font-medium text-[#1F2421]">
+                          {DIRECT_UPI_DETAILS.bankName}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-semibold uppercase tracking-wider text-[#525B56]">
+                          Merchant / Account Ref
+                        </p>
+                        <p className="mt-0.5 font-mono font-semibold text-[#1F2421]">
+                          {DIRECT_UPI_DETAILS.merchantCode} &bull;{' '}
+                          {DIRECT_UPI_DETAILS.accountNumberRef}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525B56]">
+                          Official Axis Bank UPI ID
+                        </p>
+                        <p className="truncate font-mono text-sm font-bold text-[#1B4332]">
+                          {DIRECT_UPI_DETAILS.upiId}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCopyUpi}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#143024] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1B4332]"
+                      >
+                        {upiCopied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-[#E9D9B3]" />
+                            Copied!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5 text-[#E9D9B3]" />
+                            Copy UPI
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* UTR Confirmation Form after scanning & paying */}
+                  <form
+                    onSubmit={handleDirectUpiSubmit}
+                    className="mt-5 space-y-3 border-t border-[#DCE6DF] pt-4"
+                  >
+                    <label
+                      htmlFor="utr-number"
+                      className="block text-xs font-semibold text-[#1F2421]"
+                    >
+                      Completed your UPI transfer of {formatINR(effectiveAmount)}?
+                      Enter your 12-digit UPI Transaction ID / UTR below for
+                      verification:
+                    </label>
+                    <div className="flex flex-col gap-2.5 sm:flex-row">
+                      <input
+                        id="utr-number"
+                        type="text"
+                        required
+                        value={utrNumber}
+                        onChange={(e) =>
+                          setUtrNumber(e.target.value.toUpperCase())
+                        }
+                        placeholder="Enter UPI UTR / Ref No. (e.g. 435128904321)"
+                        className="flex-1 rounded-xl border border-[#DCD4C0] bg-white px-4 py-2.5 font-mono text-sm focus:border-[#1B4332] focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={submittingUpi}
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#133024] disabled:opacity-60"
+                      >
+                        {submittingUpi ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Submitting...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="h-4 w-4 text-[#E9D9B3]" />
+                            Submit UPI Reference
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </form>
                 </div>
+
+                {/* Razorpay Option (Shown cleanly when configured, or info note otherwise) */}
+                {razorpayReady && (
+                  <div className="rounded-2xl border border-[#E5DEC9] bg-white p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-[#525B56]">
+                        <span className="inline-flex items-center gap-1 font-medium text-[#1B4332]">
+                          <CreditCard className="h-4 w-4 text-[#C89D42]" />
+                          Cards, Net Banking &amp; Instant Razorpay Receipt
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleLaunchRazorpay}
+                        disabled={loading}
+                        className="inline-flex items-center gap-2 rounded-full border border-[#1B4332] bg-[#FAF8F3] px-5 py-2.5 text-xs font-semibold text-[#1B4332] transition hover:bg-[#1B4332] hover:text-white disabled:opacity-60"
+                      >
+                        {loading ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Opening Razorpay...
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-3.5 w-3.5" />
+                            Pay via Razorpay Checkout
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <p className="text-xs leading-relaxed text-[#525B56]">
                   {settings?.tax_exemption_enabled &&
                   settings?.tax_exemption_details
                     ? settings.tax_exemption_details
-                    : 'You will receive an official digital donation acknowledgement receipt after server-side payment verification. Card/UPI credentials are handled strictly by Razorpay.'}
+                    : 'Direct Axis Bank UPI transfers are verified against our bank statement before your official acknowledgement receipt is issued. We never collect UPI PINs or bank passwords.'}
                 </p>
 
                 <div className="flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    disabled={loading}
+                    disabled={loading || submittingUpi}
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-[#525B56] hover:text-[#1F2421]"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     Edit Details
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleLaunchRazorpay}
-                    disabled={loading}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#1B4332] px-7 py-3.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#133024] disabled:opacity-60"
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Opening Razorpay...
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="h-4 w-4 text-[#E9D9B3]" />
-                        Proceed to Secure Payment
-                      </>
-                    )}
                   </button>
                 </div>
               </div>
@@ -979,9 +1268,67 @@ export default function DonationFlow({ campaigns = [], settings = {} }) {
               </div>
             )}
 
+            {step === 7 && paymentResult?.status === 'pending_upi' && (
+              <div className="space-y-6 text-center">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-[#1B4332]">
+                  <Clock className="h-9 w-9 text-amber-700" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-[#C89D42]">
+                    UTR Reference Submitted
+                  </p>
+                  <h4 className="mt-1 font-serif text-3xl font-bold text-[#1F2421]">
+                    Thank You! Verification in Progress
+                  </h4>
+                  <p className="mt-2 text-sm text-[#525B56]">
+                    Your Direct Axis Bank UPI reference has been recorded as{' '}
+                    <strong>Pending Verification</strong>. Once confirmed against
+                    our Axis Bank statement, your official receipt will be
+                    issued to your email.
+                  </p>
+                </div>
+
+                <div className="mx-auto max-w-md rounded-2xl border border-[#E5DEC9] bg-[#FAF8F3] p-5 text-left text-sm">
+                  <div className="flex justify-between py-1">
+                    <span className="text-[#525B56]">Tracking Reference</span>
+                    <span className="font-mono font-bold text-[#1B4332]">
+                      {paymentResult.referenceId}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span className="text-[#525B56]">UPI UTR Number</span>
+                    <span className="font-mono font-semibold text-[#1F2421]">
+                      {paymentResult.utrNumber}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span className="text-[#525B56]">Amount</span>
+                    <span className="font-bold text-[#1F2421]">
+                      {formatINR(paymentResult.amount)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span className="text-[#525B56]">Category</span>
+                    <span className="font-medium text-[#1F2421]">
+                      {paymentResult.donationCategory}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={startNewDonation}
+                  className="rounded-full bg-[#1B4332] px-6 py-3 text-sm font-semibold text-white hover:bg-[#133024]"
+                >
+                  Make Another Donation
+                </button>
+              </div>
+            )}
+
             {step === 7 &&
               paymentResult &&
-              paymentResult.status !== 'success' && (
+              paymentResult.status !== 'success' &&
+              paymentResult.status !== 'pending_upi' && (
                 <div className="space-y-5 py-4 text-center">
                   <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-700">
                     <XCircle className="h-8 w-8" />

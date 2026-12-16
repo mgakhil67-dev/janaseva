@@ -34,6 +34,7 @@ export default function AdminDonationsPage() {
   const [refundReason, setRefundReason] = useState('');
   const [refunding, setRefunding] = useState(false);
   const [refundMsg, setRefundMsg] = useState('');
+  const [verifyingUpi, setVerifyingUpi] = useState(false);
 
   const buildQueryString = useCallback(
     (extra = {}) => {
@@ -137,6 +138,37 @@ export default function AdminDonationsPage() {
       }
     } finally {
       setRefunding(false);
+    }
+  };
+
+  const handleVerifyDirectUpi = async () => {
+    if (!selected) return;
+    if (
+      !confirm(
+        `Confirm you received ${formatINR(selected.amount)} in Axis Bank (UTR: ${selected.razorpay_payment_id || 'N/A'}) and issue an official receipt?`
+      )
+    ) {
+      return;
+    }
+
+    setVerifyingUpi(true);
+    setRefundMsg('');
+    try {
+      const res = await fetch(`/api/admin/donations/${selected.id}/verify-upi`, {
+        method: 'POST',
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setRefundMsg(json.error || 'Verification failed.');
+      } else {
+        setRefundMsg(
+          `Verified as Paid! Receipt issued: ${json.donation.receipt_number}.`
+        );
+        setSelected(json.donation);
+        await loadDonations();
+      }
+    } finally {
+      setVerifyingUpi(false);
     }
   };
 
@@ -519,6 +551,39 @@ export default function AdminDonationsPage() {
                 </div>
               )}
             </dl>
+
+            {/* Direct UPI Admin Verification Action */}
+            {selected.payment_status === 'pending' && (
+              <div className="mt-5 rounded-2xl border border-[#DFD4BC] bg-[#F2EDE2] p-4 space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#1B4332]">
+                  Pending Payment Verification
+                </p>
+                <p className="text-xs text-[#3F4742]">
+                  After verifying {formatINR(selected.amount)} (UTR:{' '}
+                  <strong className="font-mono">
+                    {selected.razorpay_payment_id || 'N/A'}
+                  </strong>
+                  ) in your Axis Bank statement, mark it verified to issue a
+                  receipt and update campaign totals.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleVerifyDirectUpi}
+                  disabled={verifyingUpi}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332] px-4 py-2 text-xs font-semibold text-white hover:bg-[#133024] disabled:opacity-60"
+                >
+                  {verifyingUpi && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  Verify &amp; Mark Paid (Issue Receipt)
+                </button>
+                {refundMsg && (
+                  <p className="text-xs font-medium text-[#1B4332]">
+                    {refundMsg}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Razorpay Refund Action */}
             {selected.payment_status === 'paid' &&

@@ -1,5 +1,14 @@
 export const PRESET_DONATION_AMOUNTS = [100, 250, 500, 1000, 2000, 5000];
 
+export const DIRECT_UPI_DETAILS = {
+  merchantName: 'JANASEVA SAMRUDDI EDUCATI',
+  upiId: 'MAB.037349050110044@axisbank',
+  bankName: 'Axis Bank (Banashankari Branch)',
+  merchantCode: '28960350',
+  accountNumberRef: '037349050110044',
+  qrImage: '/images/axis-upi-qr.jpg',
+};
+
 export const DONATION_CATEGORIES = [
   {
     id: 'support-a-meal',

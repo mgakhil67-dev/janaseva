@@ -110,6 +110,17 @@ export const paymentFailureSchema = z.object({
     .default('Payment was not completed.'),
 });
 
+export const directUpiDonationSchema = createDonationOrderSchema.extend({
+  utrNumber: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine((v) => /^[A-Z0-9]{8,40}$/.test(v), {
+      message:
+        'Please enter a valid UPI Transaction ID / UTR Reference (8-40 letters/digits).',
+    }),
+});
+
 export const volunteerSchema = z.object({
   fullName: z
     .string()

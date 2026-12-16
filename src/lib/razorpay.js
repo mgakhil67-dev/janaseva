@@ -1,9 +1,19 @@
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
 
+const PLACEHOLDER_MARKERS = ['your_key', 'your_razorpay', 'rzp_test_your'];
+
+function isRealValue(val) {
+  if (!val || typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  return !PLACEHOLDER_MARKERS.some((m) => trimmed.toLowerCase().includes(m));
+}
+
 export function isRazorpayConfigured() {
-  return Boolean(
-    process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
+  return (
+    isRealValue(process.env.RAZORPAY_KEY_ID) &&
+    isRealValue(process.env.RAZORPAY_KEY_SECRET)
   );
 }
 
@@ -15,8 +25,8 @@ export function getRazorpayClient() {
   }
 
   return new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET,
+    key_id: process.env.RAZORPAY_KEY_ID.trim(),
+    key_secret: process.env.RAZORPAY_KEY_SECRET.trim(),
   });
 }
 

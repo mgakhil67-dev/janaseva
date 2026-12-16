@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 
 import {
+  isRazorpayConfigured,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
 } from '../src/lib/razorpay.js';
@@ -13,6 +14,7 @@ import {
 } from '../src/lib/receipt.js';
 import {
   createDonationOrderSchema,
+  directUpiDonationSchema,
   volunteerSchema,
   contactSchema,
   sanitizeText,
@@ -190,5 +192,40 @@ test('Supabase config validator detects missing, placeholder, invalid URLs, and 
     else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
     if (prevSrv === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     else process.env.SUPABASE_SERVICE_ROLE_KEY = prevSrv;
+  }
+});
+
+test('Direct Axis UPI validation and Razorpay placeholder detection', () => {
+  const validUpi = directUpiDonationSchema.safeParse({
+    donorName: 'Kiran Kumar',
+    donorEmail: 'kiran@example.com',
+    donorPhone: '9980359595',
+    amount: 1000,
+    donationCategory: 'Support a Meal',
+    utrNumber: '435128904321',
+  });
+  assert.equal(validUpi.success, true);
+
+  const badUtr = directUpiDonationSchema.safeParse({
+    donorName: 'Kiran Kumar',
+    donorEmail: 'kiran@example.com',
+    donorPhone: '9980359595',
+    amount: 1000,
+    donationCategory: 'Support a Meal',
+    utrNumber: '123',
+  });
+  assert.equal(badUtr.success, false);
+
+  const prevId = process.env.RAZORPAY_KEY_ID;
+  const prevSec = process.env.RAZORPAY_KEY_SECRET;
+  try {
+    process.env.RAZORPAY_KEY_ID = 'rzp_test_your_key_id';
+    process.env.RAZORPAY_KEY_SECRET = 'your_razorpay_key_secret';
+    assert.equal(isRazorpayConfigured(), false);
+  } finally {
+    if (prevId === undefined) delete process.env.RAZORPAY_KEY_ID;
+    else process.env.RAZORPAY_KEY_ID = prevId;
+    if (prevSec === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+    else process.env.RAZORPAY_KEY_SECRET = prevSec;
   }
 });
